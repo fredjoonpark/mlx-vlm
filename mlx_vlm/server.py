@@ -538,7 +538,8 @@ async def responses_endpoint(request: Request):
         # Get model, processor, config - loading if necessary
         model, processor, config = get_cached_model(openai_request.model)
 
-        kwargs = {}
+        # Always rescale incoming images so their height is <= 512 unless overridden
+        kwargs = {"resize_shape": (-1, 512)}
 
         chat_messages = []
         images = []
@@ -824,7 +825,8 @@ async def chat_completions_endpoint(request: ChatRequest):
         # Get model, processor, config - loading if necessary
         model, processor, config = get_cached_model(request.model, request.adapter_path)
 
-        kwargs = {}
+        # Default to rescaling images server-side with a max height of 512px
+        kwargs = {"resize_shape": (-1, 512)}
 
         if request.resize_shape is not None:
             if len(request.resize_shape) not in [1, 2]:

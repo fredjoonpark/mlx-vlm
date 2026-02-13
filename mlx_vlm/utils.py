@@ -660,10 +660,42 @@ def load_image(image_source: Union[str, Path, BytesIO], timeout: int = 10):
 
 
 def resize_image(img, max_size):
+    """Resize an image while preserving aspect ratio.
 
-    ratio = min(max_size[0] / img.width, max_size[1] / img.height)
-    new_size = (int(img.width * ratio), int(img.height * ratio))
-    return img.resize(new_size)
+    max_size may be a single integer (applies to both dimensions) or an iterable
+    of two integers representing ``(max_width, max_height)``. A value <= 0 keeps
+    that dimension unconstrained.
+    """
+
+    if isinstance(max_size, int):
+        max_width = max_height = max_size
+    elif isinstance(max_size, (tuple, list)):
+        if len(max_size) == 0:
+            return img
+        if len(max_size) == 1:
+            max_width = max_height = max_size[0]
+        else:
+            max_width, max_height = max_size[:2]
+    else:
+        # Unknown format, skip resizing
+        return img
+
+    width_ratio = (
+        max_width / img.width if isinstance(max_width, (int, float)) and max_width > 0 else float("inf")
+    )
+    height_ratio = (
+        max_height / img.height if isinstance(max_height, (int, float)) and max_height > 0 else float("inf")
+    )
+
+    ratio = min(width_ratio, height_ratio)
+
+    # Only downscale; if both ratios are >= 1 the image already fits
+    if ratio >= 1:
+        return img
+
+    new_width = max(1, int(img.width * ratio))
+    new_height = max(1, int(img.height * ratio))
+    return img.resize((new_width, new_height), Image.Resampling.LANCZOS)
 
 
 def process_image(img, resize_shape, image_processor):
